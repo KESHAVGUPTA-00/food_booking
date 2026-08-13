@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FoodStack | The Ultimate Food Destination</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- REAL MAP LIBRARIES (Leaflet CSS) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="theme-default">
+
+    <!-- Top Scrolling Marquee -->
+    <div class="top-ticker-tape">
+        <div class="ticker-content">
+            🔥 MEGA OFFERS LIVE! Use secret codes for up to 70% OFF • 🎁 Spin the wheel to win an iPhone, Canada Trip, or assured Cashback! • 🛵 Lightning fast delivery across the city • ❤️ Craving something? Order now on FoodStack!
+        </div>
+    </div>
+
+    <div id="toast-container" aria-live="polite"></div>
+
+    <div class="app-layout">
+        
+        <!-- STANDARD TRACKING BANNER (For Takeaway/Idle) -->
+        <div class="live-tracking-banner" id="live-tracking-banner">
+            <div class="tracking-content">
+                <div class="pulse-icon-box"><i class="fa-solid fa-motorcycle"></i></div>
+                <div class="tracking-text-box">
+                    <span id="tracking-status-text" style="font-weight: 700;">System Online - Awaiting Order</span>
+                    <div class="progress-bar-bg"><div class="progress-bar-fill" id="tracking-progress"></div></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- NEW: REAL LIVE MAP TRACKER (For Delivery) -->
+        <div class="live-map-tracker hidden" id="live-map-tracker">
+            <div class="map-interface">
+                <div class="map-header">
+                    <h4><i class="fa-solid fa-location-crosshairs" style="color:var(--accent-orange);"></i> Live Delivery Tracking</h4>
+                    <span class="eta-badge">Arriving in <strong id="map-eta-time">--</strong> mins</span>
+                </div>
+                
+                <!-- REAL MAP CONTAINER -->
+                <div id="real-map"></div>
+
+                <div class="map-footer">
+                    <p><strong>Delivering to:</strong> <span id="map-delivery-address">...</span></p>
+                    <p class="rider-info"><i class="fa-solid fa-phone"></i> Driver is assigned and on the way.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Premium Header -->
+        <header class="navbar">
+            <div class="brand-container" id="about-info-trigger" title="About FoodStack">
+                <img src="FoodStack_logo_for_my_website_that_in_small_caption_line_at.jpg" alt="FoodStack Logo" class="brand-logo-img">
+            </div>
+
+            <div class="search-bar-wrapper">
+                <i class="fa-solid fa-magnifying-glass search-icon"></i>
+                <input type="text" id="search-input" placeholder="Search for pizza, biryani, or cravings...">
+            </div>
+
+            <div class="nav-controls-right">
+                <button class="nav-btn" onclick="openOffersModal()">
+                    <i class="fa-solid fa-gift" style="color:var(--accent-orange);"></i> <span class="hide-mobile">Offers</span>
+                </button>
+                <button class="nav-btn" onclick="openWishlistModal()">
+                    <i class="fa-regular fa-heart"></i> <span class="hide-mobile">Wishlist</span>
+                    <span class="cart-badge" id="nav-wish-badge" style="background:var(--accent-orange);">0</span>
+                </button>
+                <button class="nav-btn cart-trigger" id="cart-drawer-toggle">
+                    <i class="fa-solid fa-cart-shopping"></i> <span class="hide-mobile">Cart</span>
+                    <span class="cart-badge" id="nav-cart-badge">0</span>
+                </button>
+                <div class="profile-avatar" id="auth-dashboard-toggle">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+            </div>
+        </header>
+
+        <!-- Dynamic User Greeting Section -->
+        <div class="user-greeting-section" id="user-greeting-section" style="display:none;">
+            <h1 id="greeting-name">Hi, Guest!</h1>
+            <p id="greeting-quote">"There is no sincere love than the love of food."</p>
+        </div>
+
+        <!-- Category Filters -->
+        <div class="category-filters">
+            <button class="cat-pill active" onclick="switchCategoryView('all', this)">
+                <img src="https://cdn-icons-png.flaticon.com/512/3768/3768096.png" alt="All"> All
+            </button>
+            <button class="cat-pill" onclick="switchCategoryView('breakfast', this)">
+                <img src="https://cdn-icons-png.flaticon.com/512/3256/3256083.png" alt="Breakfast"> Breakfast
+            </button>
+            <button class="cat-pill" onclick="switchCategoryView('lunch', this)">
+                <img src="https://cdn-icons-png.flaticon.com/512/2819/2819194.png" alt="Lunch"> Lunch
+            </button>
+            <button class="cat-pill" onclick="switchCategoryView('dinner', this)">
+                <img src="https://cdn-icons-png.flaticon.com/512/1404/1404945.png" alt="Dinner"> Dinner
+            </button>
+        </div>
+
+        <div class="main-body">
+            <main class="menu-section">
+                <div class="view-header-title">
+                    <h2 id="current-view-heading">Top picks for you</h2>
+                </div>
+                <section class="food-grid" id="food-grid"></section>
+            </main>
+
+            <!-- Cart Drawer -->
+            <aside class="cart-drawer" id="cart-drawer">
+                <div class="drawer-header">
+                    <h2>Cart</h2>
+                    <button class="close-drawer-btn" id="close-drawer"><i class="fa-solid fa-arrow-right"></i></button>
+                </div>
+
+                <div class="cart-top-checkout">
+                    <div class="bill-summary-card">
+                        <div class="summary-line grand-total">
+                            <span>To Pay</span>
+                            <span>₹<span id="grand-total-price">0.00</span></span>
+                        </div>
+                    </div>
+
+                    <!-- Delivery vs Takeaway Options -->
+                    <div class="order-type-box">
+                        <p class="pay-title">Dining Preference</p>
+                        <div class="pay-options">
+                            <label class="pay-radio">
+                                <input type="radio" name="order_type" value="delivery" checked onchange="toggleAddressField()"> 
+                                <div class="pay-content"><i class="fa-solid fa-motorcycle"></i> Delivery</div>
+                            </label>
+                            <label class="pay-radio">
+                                <input type="radio" name="order_type" value="takeaway" onchange="toggleAddressField()"> 
+                                <div class="pay-content"><i class="fa-solid fa-bag-shopping"></i> Takeaway</div>
+                            </label>
+                        </div>
+                        <textarea id="delivery-address" placeholder="Enter full delivery address..." class="modern-input" style="margin-top:10px; height:60px;"></textarea>
+                    </div>
+
+                    <div class="payment-method-box" style="margin-top:15px;">
+                        <p class="pay-title">Payment Method</p>
+                        <div class="pay-options">
+                            <label class="pay-radio">
+                                <input type="radio" name="payment_mode" value="online" checked> 
+                                <div class="pay-content"><i class="fa-solid fa-qrcode" style="color:#10b981;"></i> Online / UPI</div>
+                            </label>
+                            <label class="pay-radio">
+                                <input type="radio" name="payment_mode" value="cash"> 
+                                <div class="pay-content"><i class="fa-solid fa-money-bill-wave" style="color:#f59e0b;"></i> Cash</div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="coupon-section" style="margin-top:15px;">
+                        <div class="coupon-input-wrapper">
+                            <i class="fa-solid fa-ticket"></i>
+                            <input type="text" id="coupon-input" placeholder="Coupon Code">
+                        </div>
+                        <button onclick="applyCouponCode()" class="apply-btn">APPLY</button>
+                    </div>
+
+                    <button class="zomato-checkout-btn" id="checkout-trigger" style="margin-top:15px;">
+                        <span id="checkout-btn-text">Proceed to Pay</span> <i class="fa-solid fa-caret-right"></i>
+                    </button>
+                </div>
+
+                <div class="cart-items-wrapper" id="cart-items-container"></div>
+            </aside>
+        </div>
+
+        <!-- Premium Footer -->
+        <footer class="premium-footer">
+            <div class="footer-grid">
+                <div class="footer-brand">
+                    <img src="FoodStack_logo_for_my_website_that_in_small_caption_line_at.jpg" alt="FoodStack" style="width: 150px; border-radius: 10px; margin-bottom: 15px;">
+                    <p style="color: #94a3b8; font-size: 0.9rem; line-height: 1.6;">Where technology meets taste. Experience the finest dining with automated tracking and massive rewards.</p>
+                </div>
+                <div class="footer-legal">
+                    <h3>Legal & Certifications</h3>
+                    <p class="fssai-badge"><i class="fa-solid fa-shield-halved"></i> FSSAI REG: <strong>#LIC-2026-FS-9842</strong></p>
+                    <p>100% Pure Veg Establishment</p>
+                    <p>Secure SSL Payment Gateway</p>
+                </div>
+                <div class="footer-feedback">
+                    <h3>What Users Say</h3>
+                    <div class="feedback-card">
+                        <p>"The Spin wheel gave me 30% off! The live map is just like Zomato. Absolutely love it!" - <strong>Priya M.</strong></p>
+                    </div>
+                </div>
+            </div>
+            <div class="footer-bottom">
+                <p>&copy; 2026 <strong>FOODSTACK TECHNOLOGIES</strong>. All Rights Reserved.</p>
+                <p>Designed, Developed & Maintained by <span class="author-highlight">KESHAV GUPTA</span></p>
+            </div>
+        </footer>
+    </div>
+
+    <!-- AUTHENTICATION (LOGIN/SIGNUP) MODAL -->
+    <div class="modal-overlay" id="auth-modal">
+        <div class="standard-modal text-center">
+            <button class="modal-close" onclick="document.getElementById('auth-modal').classList.remove('active')"><i class="fa-solid fa-xmark"></i></button>
+            <h2 id="auth-title">Create Account</h2>
+            <p style="color:#64748b; margin-bottom:20px;">Join FoodStack to place orders & win prizes!</p>
+            <form id="auth-form" onsubmit="handleAuthSubmit(event)">
+                <input type="text" id="auth-name" placeholder="Full Name *" class="modern-input" required style="margin-bottom:10px;">
+                <input type="tel" id="auth-phone" placeholder="Phone Number (10 digits) *" pattern="[0-9]{10}" class="modern-input" required style="margin-bottom:10px;">
+                <select id="auth-food-pref" class="modern-input" required style="margin-bottom:15px;">
+                    <option value="">Select Favorite Cuisine *</option>
+                    <option value="North Indian">North Indian</option>
+                    <option value="South Indian">South Indian</option>
+                    <option value="Fast Food">Fast Food / Italian</option>
+                    <option value="Desserts">Sweets & Desserts</option>
+                </select>
+                <button type="submit" class="primary-btn-full">Start Ordering</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- SYSTEM DASHBOARD -->
+    <div class="modal-overlay" id="dashboard-modal">
+        <div class="dashboard-modal-card">
+            <button class="modal-close" onclick="document.getElementById('dashboard-modal').classList.remove('active')"><i class="fa-solid fa-xmark"></i></button>
+            <div class="dashboard-profile-header">
+                <div class="dp-avatar" id="dash-avatar-initials">G</div>
+                <div>
+                    <h2 id="dash-user-name">Guest User</h2>
+                    <p id="dash-user-phone">Please login to access all features</p>
+                </div>
+            </div>
+            <div class="dashboard-grid">
+                <button class="dash-card" onclick="openSpinWheelModal()">
+                    <div class="dash-icon" style="background:#fef3c7; color:#d97706;"><i class="fa-solid fa-dharmachakra"></i></div>
+                    <div class="dash-text"><h4>Spin to Win</h4><p>Win iPhone, Trips & Offs</p></div>
+                </button>
+                <button class="dash-card" onclick="openOffersModal()">
+                    <div class="dash-icon" style="background:#e0f2fe; color:#0ea5e9;"><i class="fa-solid fa-ticket-simple"></i></div>
+                    <div class="dash-text"><h4>My Coupons</h4><p>Your won & active codes</p></div>
+                </button>
+                <button class="dash-card" onclick="openHistoryModal()">
+                    <div class="dash-icon" style="background:#f1f5f9; color:#475569;"><i class="fa-solid fa-clock-rotate-left"></i></div>
+                    <div class="dash-text"><h4>Order History</h4><p>Past bills & tracking</p></div>
+                </button>
+                <button class="dash-card" onclick="openThemeModal()">
+                    <div class="dash-icon" style="background:#f3e8ff; color:#a855f7;"><i class="fa-solid fa-palette"></i></div>
+                    <div class="dash-text"><h4>Themes</h4><p>Dark, Light & Creamy</p></div>
+                </button>
+                <button class="dash-card" onclick="handleLogout()" id="logout-btn" style="display:none;">
+                    <div class="dash-icon" style="background:#ffe4e6; color:#e11d48;"><i class="fa-solid fa-right-from-bracket"></i></div>
+                    <div class="dash-text"><h4>Logout</h4><p>Clear session</p></div>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- SPIN TO WIN WHEEL MODAL -->
+    <div class="modal-overlay" id="spin-wheel-modal">
+        <div class="standard-modal text-center" style="max-width: 500px;">
+            <button class="modal-close" onclick="document.getElementById('spin-wheel-modal').classList.remove('active')"><i class="fa-solid fa-xmark"></i></button>
+            <h2>Wheel of Fortune 🎁</h2>
+            <p style="margin-bottom:20px; color:var(--text-muted);">Spin once every 24 hours to win big!</p>
+            <div class="wheel-container">
+                <div class="spin-pointer"><i class="fa-solid fa-location-arrow fa-rotate-180"></i></div>
+                <div class="wheel" id="roulette-wheel">
+                    <div class="segment" style="transform: rotate(0deg) skewY(-30deg); background:#ef4444;"><span class="seg-text">iPhone 15</span></div>
+                    <div class="segment" style="transform: rotate(60deg) skewY(-30deg); background:#f59e0b;"><span class="seg-text">10% OFF</span></div>
+                    <div class="segment" style="transform: rotate(120deg) skewY(-30deg); background:#10b981;"><span class="seg-text">Canada Trip</span></div>
+                    <div class="segment" style="transform: rotate(180deg) skewY(-30deg); background:#3b82f6;"><span class="seg-text">20% OFF</span></div>
+                    <div class="segment" style="transform: rotate(240deg) skewY(-30deg); background:#8b5cf6;"><span class="seg-text">MacBook Pro</span></div>
+                    <div class="segment" style="transform: rotate(300deg) skewY(-30deg); background:#ec4899;"><span class="seg-text">30% OFF</span></div>
+                </div>
+            </div>
+            <button class="primary-btn-full" id="spin-btn" onclick="startSpinning()">Spin Now!</button>
+            <p id="spin-timer-msg" style="color:#ef4444; margin-top:10px; font-weight:bold; display:none;"></p>
+        </div>
+    </div>
+
+    <!-- ABOUT HOTEL MODAL -->
+    <div class="modal-overlay" id="about-modal">
+        <div class="standard-modal">
+            <button class="modal-close" onclick="document.getElementById('about-modal').classList.remove('active')"><i class="fa-solid fa-xmark"></i></button>
+            <div style="text-align: center; margin-bottom: 20px;">
+                <img src="FoodStack_logo_for_my_website_that_in_small_caption_line_at.jpg" alt="Logo" style="width:120px; border-radius:10px;">
+                <h2 style="margin-top:10px;">About FoodStack</h2>
+                <p style="color:var(--text-muted);">Where technology meets taste.</p>
+            </div>
+            <div style="background:var(--bg-main); padding:15px; border-radius:10px; border:1px solid var(--border-color); font-size:0.9rem; line-height:1.6;">
+                <p><strong><i class="fa-solid fa-store"></i> Owner:</strong> FoodStack Technologies</p>
+                <p><strong><i class="fa-solid fa-location-dot"></i> HQ:</strong> Cyber Park, Sector 62</p>
+                <p><strong><i class="fa-solid fa-utensils"></i> Cuisine:</strong> 100% Pure Vegetarian & Premium Desserts</p>
+                <p><strong><i class="fa-solid fa-certificate"></i> Standards:</strong> FSSAI Approved & Cloud Kitchen Certified</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- OFFERS / COUPON HISTORY MODAL -->
+    <div class="modal-overlay" id="offers-modal">
+        <div class="standard-modal" style="max-height: 80vh; overflow-y: auto;">
+            <button class="modal-close" onclick="document.getElementById('offers-modal').classList.remove('active')"><i class="fa-solid fa-xmark"></i></button>
+            <h2>My Coupons & Offers</h2>
+            <p style="margin-bottom:15px; color:var(--text-muted);">Coupons expire 30 days after generation.</p>
+            <div id="coupons-list-container"></div>
+        </div>
+    </div>
+
+    <!-- WISHLIST MODAL -->
+    <div class="modal-overlay" id="wishlist-modal">
+        <div class="standard-modal" style="max-height: 80vh; overflow-y: auto; max-width:600px;">
+            <button class="modal-close" onclick="document.getElementById('wishlist-modal').classList.remove('active')"><i class="fa-solid fa-xmark"></i></button>
+            <h2>My Wishlist ❤️</h2>
+            <div id="wishlist-container" class="food-grid" style="grid-template-columns: 1fr; margin-top:20px;"></div>
+        </div>
+    </div>
+
+    <!-- REALISTIC ONLINE BILL MODAL -->
+    <div class="modal-overlay" id="bill-receipt-modal">
+        <div class="standard-modal receipt-card">
+            <button class="modal-close" onclick="closeBillModal()"><i class="fa-solid fa-xmark"></i></button>
+            <div class="receipt-inner">
+                <h2 style="text-align:center; font-weight:900; font-size:1.5rem;">FOODSTACK</h2>
+                <p style="text-align:center; font-size:0.75rem; color:#64748b;">GST TAX INVOICE (ORIGINAL FOR RECIPIENT)</p>
+                <hr class="dashed-hr">
+                <div style="font-size:0.85rem; line-height:1.5;">
+                    <div style="display:flex; justify-content:space-between;"><span>Date: <span id="bill-date"></span></span> <span>GSTIN: 07AABCU9603R1ZX</span></div>
+                    <div style="display:flex; justify-content:space-between;"><span>Type: <strong id="bill-order-type"></strong></span> <span style="color:#10b981; font-weight:bold;">PAID VIA UPI</span></div>
+                </div>
+                <hr class="dashed-hr">
+                <div id="bill-final-items" class="bill-items" style="font-family:monospace; font-size:0.9rem;"></div>
+                <hr class="dashed-hr">
+                <div class="tax-breakdown" style="font-size:0.85rem; color:#475569; display:flex; flex-direction:column; gap:4px;">
+                    <div style="display:flex; justify-content:space-between;"><span>Subtotal:</span> <span>₹<span id="bill-sub"></span></span></div>
+                    <div style="display:flex; justify-content:space-between;"><span>CGST (2.5%):</span> <span>₹<span id="bill-cgst"></span></span></div>
+                    <div style="display:flex; justify-content:space-between;"><span>SGST (2.5%):</span> <span>₹<span id="bill-sgst"></span></span></div>
+                    <div style="display:flex; justify-content:space-between;"><span>Handling Fee:</span> <span>₹10.00</span></div>
+                    <div style="display:flex; justify-content:space-between; color:#ef4444; font-weight:bold;" id="bill-discount-row"></div>
+                </div>
+                <hr class="dashed-hr">
+                <div class="bill-total-row" style="font-size:1.2rem;">
+                    <span>NET PAYABLE</span> <span>₹<span id="bill-final-total"></span></span>
+                </div>
+                <div class="token-box">
+                    ORDER ID: <span id="bill-token-no"></span><br>
+                    <span id="bill-eta-msg" style="font-size:0.85rem; color:#d97706; margin-top:5px; display:block;"></span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- CASH ORDER SUCCESS MODAL -->
+    <div class="modal-overlay" id="cash-success-modal">
+        <div class="standard-modal text-center">
+            <i class="fa-regular fa-circle-check success-icon" style="color:#f59e0b;"></i>
+            <h2 id="cash-title">Reserved for Cash!</h2>
+            <p id="cash-desc">Show this code at the FoodStack counter to pay & collect.</p>
+            <div class="id-display-box" id="cash-order-id"></div>
+            <button class="primary-btn-full" onclick="closeCashModal()">Track My Order</button>
+        </div>
+    </div>
+
+    <!-- ONLINE PAYMENT PROCESSING MODAL -->
+    <div class="modal-overlay" id="online-qr-modal">
+        <div class="standard-modal text-center">
+            <h2>Scan & Pay</h2>
+            <p>Paytm, GPay, PhonePe Accepted</p>
+            <div class="qr-wrapper">
+                <img id="dynamic-upi-qr" src="" alt="UPI QR">
+            </div>
+            <div class="timer-box">
+                <i class="fa-solid fa-spinner fa-spin"></i> Processing payment... Bill in <strong id="bill-countdown">10</strong>s
+            </div>
+        </div>
+    </div>
+
+    <!-- CUSTOMER CARE MODAL -->
+    <div class="modal-overlay" id="support-modal">
+        <div class="standard-modal text-center">
+            <button class="modal-close" onclick="document.getElementById('support-modal').classList.remove('active')"><i class="fa-solid fa-xmark"></i></button>
+            <h2>Customer Support</h2>
+            <a href="tel:180026380084" class="action-btn call-btn" style="margin-top:20px;">
+                <i class="fa-solid fa-phone"></i> 1800 2638 0084
+            </a>
+            <a href="mailto:support@foodstack.com" class="action-btn mail-btn">
+                <i class="fa-solid fa-envelope"></i> Email Us
+            </a>
+        </div>
+    </div>
+
+    <!-- THEME SETTINGS MODAL -->
+    <div class="modal-overlay" id="theme-modal">
+        <div class="standard-modal text-center">
+            <button class="modal-close" onclick="document.getElementById('theme-modal').classList.remove('active')"><i class="fa-solid fa-xmark"></i></button>
+            <h2>App Appearance</h2>
+            <div class="theme-grid-box" style="margin-top:20px;">
+                <button class="t-btn t-default" onclick="applyTheme('theme-default')">System</button>
+                <button class="t-btn t-dark" onclick="applyTheme('theme-dark')">Dark</button>
+                <button class="t-btn t-light" onclick="applyTheme('theme-light')">Light</button>
+                <button class="t-btn t-creamy" onclick="applyTheme('theme-creamy')">Creamy</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ORDER HISTORY MODAL -->
+    <div class="modal-overlay" id="history-modal">
+        <div class="standard-modal" style="max-width: 600px; max-height: 80vh; overflow-y: auto;">
+            <button class="modal-close" onclick="document.getElementById('history-modal').classList.remove('active')"><i class="fa-solid fa-xmark"></i></button>
+            <h2>Past Orders</h2>
+            <div id="history-list-container" style="margin-top: 15px;"></div>
+        </div>
+    </div>
+
+    <!-- Feedback Modal -->
+    <div class="modal-overlay" id="feedback-modal">
+        <div class="standard-modal text-center">
+            <button class="modal-close" onclick="document.getElementById('feedback-modal').classList.remove('active')"><i class="fa-solid fa-xmark"></i></button>
+            <h2>Rate FoodStack</h2>
+            <div class="star-rating" id="star-rating">
+                <i class="fa-solid fa-star star" data-rating="1"></i>
+                <i class="fa-solid fa-star star" data-rating="2"></i>
+                <i class="fa-solid fa-star star" data-rating="3"></i>
+                <i class="fa-solid fa-star star" data-rating="4"></i>
+                <i class="fa-solid fa-star star" data-rating="5"></i>
+            </div>
+            <textarea id="feedback-text" placeholder="Write your feedback..." rows="3" class="modern-input" style="margin-top:15px;"></textarea>
+            <button class="primary-btn-full" onclick="handleFeedbackSubmit()" style="margin-top:15px;">Submit Review</button>
+        </div>
+    </div>
+
+    <!-- REAL MAP JS LIBRARY -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
